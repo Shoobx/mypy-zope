@@ -2,7 +2,7 @@
 
 All notable changes to this project will be documented in this file.
 
-## 1.0.18 (unreleased)
+## 1.0.18 (2026-12-09)
 ----------------------
 
 - Do not treat names bound to the result of `invariant`, `taggedValue` or
