@@ -1,0 +1,66 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mypy-zope"
+version = "1.0.18.dev0"
+description = "Plugin for mypy to support zope interfaces"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [
+    { name = "Andrey Lebedev", email = "andrey.lebedev@gmail.com" },
+]
+keywords = ["mypy", "zope", "interfaces", "typing"]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Operating System :: OS Independent",
+    "Topic :: Software Development",
+]
+dependencies = [
+    "mypy>=1.0.0,<2.5.0",
+    "zope.interface",
+    "zope.schema",
+]
+
+[project.optional-dependencies]
+test = [
+    "pytest>=4.6",
+    "pytest-cov",
+    "lxml",
+]
+
+[project.urls]
+Homepage = "https://github.com/Shoobx/mypy-zope"
+
+[tool.setuptools]
+package-dir = { "" = "src" }
+packages = [
+    "mypy_zope",
+    "zope-stubs",
+    "zope-stubs.schema",
+    "zope-stubs.interface",
+    "zope-stubs.interface.common",
+]
+include-package-data = true
+zip-safe = false
+
+[tool.zest-releaser]
+create-wheel = true
+
+[tool.check-manifest]
+ignore = [
+    "mypy-zope.ini",
+    "mypy-zope",
+    "Makefile",
+    "tox.ini",
+]
