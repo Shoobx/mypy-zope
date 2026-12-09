@@ -3,7 +3,7 @@ VEBIN=$(VE)/bin
 
 all: $(VE)
 
-$(VE): setup.py
+$(VE): pyproject.toml
 	python3 -m venv $(VE)
 	$(VEBIN)/pip install -e .[test]
 

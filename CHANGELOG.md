@@ -7,6 +7,7 @@ All notable changes to this project will be documented in this file.
 
 - Do not treat names bound to the result of `invariant`, `taggedValue` or
   `interfacemethod` as interface members (#145, #147)
+- Move package metadata from `setup.py`/`setup.cfg` to `pyproject.toml`
 
 
 ## 1.0.17 (2026-10-05)
