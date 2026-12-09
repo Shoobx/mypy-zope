@@ -1,5 +1,5 @@
 import sys
-from typing import List, Dict, Any, Callable, Optional, Tuple, Sequence, Union
+from typing import List, Dict, Any, Callable, Optional, Tuple, Sequence, Union, Set
 from typing import Type as PyType
 from typing import cast
 
@@ -55,6 +55,8 @@ from mypy.nodes import (
     NameExpr,
     MypyFile,
     SymbolNode,
+    AssignmentStmt,
+    IfStmt,
 )
 
 from collections import defaultdict
@@ -95,6 +97,14 @@ SIMPLE_FIELD_TO_TYPE = {
     "zope.schema._bootstrapfields.Int": "int",
 }
 
+
+# InterfaceClass drops the names bound to the return value of these functions,
+# so they do not define interface members.
+NON_MEMBER_DECORATORS = {
+    "zope.interface.interface.invariant",
+    "zope.interface.interface.taggedValue",
+    "zope.interface.interface.interfacemethod",
+}
 
 HACK_IS_ABSTRACT_NON_PROPAGATING = -12345678
 
@@ -324,6 +334,7 @@ class ZopeInterfacePlugin(Plugin):
                 self.log(f"Found zope interface: {ctx.cls.fullname}")
                 md = self._get_metadata(ctx.cls.info)
                 md["is_interface"] = True
+                self._collect_non_members(ctx.cls)
 
         return analyze_metaclass
 
@@ -361,6 +372,9 @@ class ZopeInterfacePlugin(Plugin):
                 self.log(f"Found zope subinterface: {cls_info.fullname}")
                 cls_md = self._get_metadata(cls_info)
                 cls_md["is_interface"] = True
+                # The class body is analyzed by now, so the references to
+                # the decorators are resolved.
+                self._collect_non_members(classdef_ctx.cls)
 
         return analyze_subinterface
 
@@ -488,6 +502,42 @@ class ZopeInterfacePlugin(Plugin):
             cls.defs.body[idx] = replacement
 
         md["interface_analyzed"] = True
+
+    def _collect_non_members(self, cls: ClassDef) -> None:
+        # Store the names in the metadata, as the class body is not
+        # available if the interface gets loaded from the incremental cache.
+        non_members: Set[str] = set()
+        self._find_non_members(cls.defs.body, non_members)
+        md = self._get_metadata(cls.info)
+        md["non_members"] = sorted(non_members)
+
+    def _find_non_members(self, body: List[Statement], non_members: Set[str]) -> None:
+        for item in body:
+            if isinstance(item, Decorator):
+                if item.original_decorators and self._is_non_member_decorator(
+                    item.original_decorators[0]
+                ):
+                    non_members.add(item.name)
+            elif isinstance(item, AssignmentStmt):
+                if isinstance(
+                    item.rvalue, CallExpr
+                ) and self._is_non_member_decorator(item.rvalue.callee):
+                    non_members.update(
+                        lvalue.name
+                        for lvalue in item.lvalues
+                        if isinstance(lvalue, NameExpr)
+                    )
+            elif isinstance(item, IfStmt):
+                for block in item.body:
+                    self._find_non_members(block.body, non_members)
+                if item.else_body is not None:
+                    self._find_non_members(item.else_body.body, non_members)
+
+    def _is_non_member_decorator(self, expr: Expression) -> bool:
+        if not isinstance(expr, RefExpr):
+            return False
+        fullname = expr.node.fullname if expr.node is not None else expr.fullname
+        return fullname in NON_MEMBER_DECORATORS
 
     def _get_metadata(self, typeinfo: TypeInfo) -> Dict[str, Any]:
         if "zope" not in typeinfo.metadata:
@@ -701,7 +751,10 @@ class ZopeInterfacePlugin(Plugin):
                 continue
             if base.fullname == "zope.interface.interface.Interface":
                 continue
+            non_members = base.metadata.get("zope", {}).get("non_members", ())
             for name in base.names:
+                if name in non_members:
+                    continue
                 # Members of subtypes override members of supertype
                 members[name] = base
         return members
