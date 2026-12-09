@@ -5,7 +5,8 @@ All notable changes to this project will be documented in this file.
 ## 1.0.18 (unreleased)
 ----------------------
 
-- Nothing changed yet.
+- Do not treat names bound to the result of `invariant`, `taggedValue` or
+  `interfacemethod` as interface members (#145)
 
 
 ## 1.0.17 (2026-10-05)

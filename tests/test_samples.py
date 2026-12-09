@@ -50,6 +50,63 @@ def test_samples(samplefile, mypy_cache_dir):
     assert actual == expected
 
 
+NON_MEMBERS_IFACES = """
+import zope.interface
+import zope.schema
+
+
+class IFoo(zope.interface.Interface):
+    value = zope.schema.Int()
+
+    @zope.interface.invariant
+    def check_value(obj):
+        pass
+
+    @zope.interface.interfacemethod
+    def __adapt__(self, obj):
+        pass
+
+    tag = zope.interface.taggedValue('key', 'value')
+"""
+
+NON_MEMBERS_IMPL = """
+import zope.interface
+from ifaces import IFoo
+
+
+@zope.interface.implementer(IFoo)
+class Foo:
+    value = 1
+"""
+
+
+def test_non_members_with_cached_interface(tmp_path):
+    """Non-members stay non-members if the interface comes from the cache."""
+    opts = options.Options()
+    opts.cache_dir = str(tmp_path / 'cache')
+    opts.show_traceback = True
+    opts.hide_error_codes = True
+    opts.plugins = ['mypy_zope:plugin']
+    opts.python_version = (3, 11)
+    opts.config_file = '    not_existing_config.ini'
+
+    (tmp_path / 'ifaces.py').write_text(NON_MEMBERS_IFACES)
+    impl = tmp_path / 'impl.py'
+    sources = [BuildSource(str(impl), module='impl', text=None,
+                           base_dir=str(tmp_path))]
+
+    impl.write_text(NON_MEMBERS_IMPL)
+    res = build.build(sources=sources, options=opts)
+    assert res.errors == []
+    assert {'ifaces', 'impl'} <= res.manager.rechecked_modules
+
+    impl.write_text(NON_MEMBERS_IMPL + "\nfoo = Foo()\n")
+    res = build.build(sources=sources, options=opts)
+    assert res.errors == []
+    assert 'impl' in res.manager.rechecked_modules
+    assert 'ifaces' not in res.manager.rechecked_modules
+
+
 def find_expected_output(filename):
     with open(filename, "r") as f:
         source = f.read()
@@ -68,6 +125,8 @@ def normalize_errors(errors, filename):
 
 
 def pytest_generate_tests(metafunc):
+    if "samplefile" not in metafunc.fixturenames:
+        return
     samples = []
     ids = []
     for fname in os.listdir(SAMPLES_DIR):
