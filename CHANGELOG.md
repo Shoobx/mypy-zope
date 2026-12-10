@@ -2,7 +2,7 @@
 
 All notable changes to this project will be documented in this file.
 
-## 1.0.19 (unreleased)
+## 1.0.19 (2026-12-10)
 ----------------------
 
 - Give `INativeString` and `INativeStringLine` in the `zope.schema` stubs their
