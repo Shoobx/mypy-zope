@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## 1.0.20 (unreleased)
+----------------------
+
+- Nothing changed yet.
+
+
 ## 1.0.19 (2026-12-10)
 ----------------------
 
