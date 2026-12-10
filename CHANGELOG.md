@@ -5,7 +5,9 @@ All notable changes to this project will be documented in this file.
 ## 1.0.19 (unreleased)
 ----------------------
 
-- Nothing changed yet.
+- Give `INativeString` and `INativeStringLine` in the `zope.schema` stubs their
+  base interfaces `IText` and `ITextLine`, so interfaces derived from them are
+  recognised.
 
 
 ## 1.0.18 (2026-12-09)
