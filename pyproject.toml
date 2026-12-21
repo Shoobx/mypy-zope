@@ -28,7 +28,7 @@ classifiers = [
     "Topic :: Software Development",
 ]
 dependencies = [
-    "mypy>=1.0.0,<2.5.0",
+    "mypy>=1.0.0,<2.6.0",
     "zope.interface",
     "zope.schema",
 ]
